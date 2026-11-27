@@ -585,7 +585,10 @@
             <div class="tx-field"><label class="tx-field-label label-hud" for="f-qtd">Quantas pessoas participariam?</label>
               <select class="tx-input" id="f-qtd" name="pessoas" required><option value="" disabled selected>Selecione</option><option>até 30</option><option>30 a 50</option><option>50 a 100</option><option>mais de 100</option></select></div>
             <div class="tx-field full"><label class="tx-field-label label-hud" for="f-desafio">O que mais trava o crescimento da sua empresa hoje? <span class="opt">(opcional)</span></label><textarea class="tx-input" id="f-desafio" name="desafio"></textarea></div>
+            <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><label for="f-site">Não preencha</label><input id="f-site" name="site_url" tabindex="-1" autocomplete="off"></div>
+            <p class="full" id="lead-erro" role="alert" hidden style="margin:0;color:var(--amber-text);font-size:15px">Não conseguimos enviar agora. Tente de novo em alguns segundos.</p>
             <div class="full"><button type="submit" class="tx-btn tx-btn-primary p-cta">Quero a 10x na minha empresa</button></div>
+            <p class="full" style="margin:0;font-size:13px;line-height:1.5;color:var(--text-muted)">Seus dados vão só para o time da 10x Academy, para falar com você sobre a imersão. Para pedir que sejam apagados, é só responder à nossa mensagem no WhatsApp.</p>
           </form>
           <div class="p-ok chamfer" id="lead-ok" role="status" hidden><span class="label-hud">Recebido</span>Recebemos seus dados. Alguém do nosso time vai chamar você no WhatsApp em breve para montar a imersão.</div>
         </div>
@@ -896,13 +899,25 @@
   });
 
   /* ---- form ---- */
-  var form = document.getElementById('lead-form'), ok = document.getElementById('lead-ok');
+  var LEAD_URL = 'https://script.google.com/macros/s/AKfycbx2wwcBRb_EiOkZlwARCwsQrl_7dBbYy0UPyy_t8J0MJkj35xxNPwU-2MYG-cSuVC5K/exec';
+  var form = document.getElementById('lead-form'), ok = document.getElementById('lead-ok'), alertaErro = document.getElementById('lead-erro');
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     if (!form.checkValidity()) { form.reportValidity(); return; }
+    var btn = form.querySelector('button[type="submit"]');
+    var dados = new URLSearchParams(new FormData(form));
+    dados.append('origem', location.href);
+    btn.disabled = true; btn.setAttribute('aria-busy', 'true');
+    function falhou() { btn.disabled = false; btn.removeAttribute('aria-busy'); alertaErro.hidden = false; }
+    fetch(LEAD_URL, { method: 'POST', body: dados })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (j && j.ok) mostrarOk(); else falhou(); })
+      .catch(falhou);
+  });
+  function mostrarOk() {
     form.hidden = true; ok.hidden = false;
     ok.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
-  });
+  }
 
   if (q.has('y')) window.scrollTo({ top: parseFloat(q.get('y')) || 0, behavior: 'instant' });
 })();
